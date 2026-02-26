@@ -1,0 +1,14 @@
+300 epocas
+Model	Loss	        Optimizer	Final Test Acc
+0	MLP	CrossEntropy	SGD	        0.880152
+1	MLP	CrossEntropy	Adam	    0.880737
+2	MLP	MSELoss	        SGD	        0.071324
+3	MLP	MSELoss	        Adam	    0.071324
+4	MLP	L1Loss	        SGD	        0.071324
+5	MLP	L1Loss	        Adam	    0.071324
+6	CNN	CrossEntropy	SGD	        0.931307
+7	CNN	CrossEntropy	Adam	    0.928384
+8	CNN	MSELoss	        SGD	        0.071324
+9	CNN	MSELoss	        Adam	    0.071324
+10	CNN	L1Loss	        SGD	        0.071324
+11	CNN	L1Loss	        Adam	    0.071324

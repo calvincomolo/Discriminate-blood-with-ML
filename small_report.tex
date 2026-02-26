@@ -1,0 +1,266 @@
+\documentclass[runningheads]{llncs}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{float} % no início do ficheiro
+
+\begin{document}
+
+\title{Discriminação de Células Sanguíneas com Aprendizagem Profunda}
+\subtitle{Unidade Curricular de Deep and Reinforcement Learning 2025/2026}
+
+\author{Calvin Comolo}
+\institute{Departamento de Engenharia Informática, Universidade de Coimbra, Portugal\\
+\email{2021243519@student.uc.pt}}
+
+\maketitle
+
+\begin{abstract}
+Este relatório apresenta o desenvolvimento e a avaliação de modelos de aprendizagem profunda aplicados ao conjunto de dados \textit{BloodMNIST}, uma tarefa de classificação biomédica que visa a discriminação de oito tipos de células sanguíneas. Foram exploradas duas arquiteturas neuronais: um Perceptrão Multicamadas (MLP) e uma Rede Neural Convolucional (CNN). Os modelos foram treinados e validados utilizando a divisão oficial do \textit{MedMNIST v2}, com experimentação em diferentes funções de perda, otimizadores e mecanismos de \textit{early stopping}. O estudo avalia a qualidade dos resultados (accuracy, F1-score), a eficiência computacional e a diversidade das previsões.
+\end{abstract}
+
+% ============================================================
+\section{Introdução}
+A classificação de imagens médicas é uma aplicação relevante da aprendizagem profunda, especialmente em hematologia, onde a identificação automática de células sanguíneas pode apoiar o diagnóstico clínico.  
+O objetivo deste trabalho é desenvolver e avaliar modelos neuronais capazes de classificar imagens do conjunto \textit{BloodMNIST}.  
+O projeto segue uma metodologia experimental rigorosa, garantindo reprodutibilidade e comparação entre modelos e configurações.
+
+% ============================================================
+\section{Descrição da Abordagem}
+O trabalho consiste na implementação de um sistema de classificação supervisionada de imagens com duas abordagens principais:
+\begin{itemize}
+    \item \textbf{Perceptrão Multicamadas (MLP)} – Rede totalmente conectada usada como modelo de referência.
+    \item \textbf{Rede Neural Convolucional (CNN)} – Modelo com camadas convolucionais e de pooling para extração automática de características.
+\end{itemize}
+
+A implementação foi realizada em \textbf{Python} utilizando as bibliotecas \textbf{PyTorch} e \textbf{MedMNIST}.  
+As imagens foram convertidas para tensores de dimensão $3\times28\times28$ e normalizadas.  
+O treino utilizou \textit{batch learning}, \textit{early stopping} e monitorização das métricas de validação e teste.
+
+% ============================================================
+\section{Arquitetura Geral dos Métodos Utilizados}
+
+\subsection{Arquitetura do MLP}
+\begin{itemize}
+    \item Entrada: vetor achatado $3\times28\times28$ (2352 características)
+    \item Camadas escondidas: [512, 256]
+    \item Função de ativação: ReLU
+    \item Saída: 8 neurónios com softmax
+\end{itemize}
+
+\subsection{Arquitetura da CNN}
+\begin{itemize}
+    \item Camadas convolucionais: 32 e 64 filtros, kernel 3x3
+    \item Pooling: MaxPool 2x2 após cada convolução
+    \item Camadas totalmente conectadas: [64*7*7, 128, 8]
+    \item Função de ativação: ReLU
+\end{itemize}
+
+% ============================================================
+\section{Configuração Experimental}
+
+\subsection{Conjunto de Dados}
+O conjunto de dados \textit{BloodMNIST} (MedMNIST v2) contém 17\,092 imagens de oito tipos de células sanguíneas, com a divisão oficial:
+11\,959 para treino, 1\,721 para validação e 3\,412 para teste.
+
+\subsection{Parâmetros de Treino}
+Foram testadas três funções de perda e dois otimizadores em ambos os modelos (MLP e CNN):
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Modelo} & \textbf{Funções de Perda} & \textbf{Otimizadores} & \textbf{Batch Size} \\
+\midrule
+MLP & CrossEntropy, MSE, L1 & Adam, SGD & 128 \\
+CNN & CrossEntropy, MSE, L1 & Adam, SGD & 128 \\
+\bottomrule
+\end{tabular}
+\caption{Resumo dos parâmetros experimentais.}
+\label{tab:params}
+\end{table}
+
+Foi implementado \textit{early stopping} com paciência, para evitar \textit{overfitting}.  
+Este valor de paciência foi alternando a medida que ia fazendo os treinos e testes. Todos os resultados, gráficos e matrizes de confusão foram automaticamente guardados em pastas.
+
+% ============================================================
+\section{Métricas de Avaliação}
+A avaliação dos modelos foi realizada com base em quatro dimensões principais:
+
+\begin{itemize}
+    \item \textbf{Qualidade do resultado final}: \textit{Accuracy} e \textit{F1-score} (média macro e ponderada).
+    \item \textbf{Eficiência}: tempo médio de treino e custo computacional (CPU/GPU).
+    \item \textbf{Diversidade}: equilíbrio das previsões entre classes, observado na matriz de confusão.
+    \item \textbf{Estabilidade}: diferença entre desempenho de validação e de teste (generalização).
+\end{itemize}
+
+% ============================================================
+\section{Resultados e Discussão}
+
+\subsection{Experiência 1 – 10 épocas / 4 de paciência (treino rápido)}
+Esta configuração visava uma execução mais leve, permitindo observar o comportamento inicial dos modelos.
+
+Os melhores resultados foram obtidos pela CNN com CrossEntropy + Adam, atingindo 91.17\% de \textit{accuracy}
+ de teste, seguida pela CNN com CrossEntropy + SGD com 81.06\%.
+Entre os modelos MLP, a melhor combinação foi CrossEntropy + Adam, com 75.39\%.
+
+As perdas MSE e L1 apresentaram resultados inferiores, sobretudo nas CNNs, com \textit{accuracy}
+s abaixo de 25\%.
+Isto ocorre porque ambas não são adequadas para classificação multiclasse, uma vez que tratam as probabilidades de saída como valores contínuos — o que conduz a gradientes pouco informativos.
+Como mostra a Figura~\ref{fig:trainplots}.
+
+\begin{figure}[ht]
+\centering
+\caption{\textit{accuracy}
+ final no conjunto de teste para todas as combinações de modelo, função de perda e otimizador.}
+\includegraphics[width=0.7\textwidth]{results_20251103_182516/comparison_final_accuracy.png}
+\label{fig:trainplots}
+\end{figure}
+
+\subsection{Experiência 2 – 300 épocas / 40 de paciência (treino longo)}
+Esta configuração explorou a capacidade de convergência a longo prazo e a estabilidade do early stopping.
+
+Os melhores resultados foram novamente obtidos pela CNN com CrossEntropy, atingindo 93.13\% (Adam) e 92.75\% (SGD) de \textit{accuracy}
+ no teste.
+O MLP com CrossEntropy + SGD também melhorou, alcançando 83.05\%.
+
+Em contrapartida, as perdas MSE e L1 colapsaram em todos os modelos, resultando em \textit{accuracy}
+s de 7–19\%, indicando divergência ou saturação precoce.
+Esse comportamento deve-se à inadequação das perdas MSE/L1 em problemas categóricos — os gradientes tornam-se quase nulos quando a probabilidade prevista está distante da classe correta.
+Podemos observar na Figura~\ref{fig:trainplots2}.
+
+\begin{figure}[ht]
+\centering
+\caption{\textit{accuracy}
+ final no conjunto de teste para todas as combinações de modelo, função de perda e otimizador.}
+\includegraphics[width=0.9\textwidth]{results_20251103_142938/comparison_final_accuracy.png}
+\label{fig:trainplots2}
+\end{figure}
+
+\subsection{Experiência 3 – 150 épocas / 20 de paciência}
+Esta experiência procurou um equilíbrio entre tempo de treino e desempenho.
+
+As CNNs com CrossEntropy + Adam mantiveram 93.34\% de \textit{accuracy}
+ de teste, praticamente igual à melhor configuração de 300 épocas, mas com metade do tempo de execução.
+O MLP com CrossEntropy + Adam também melhorou para 86.82\%, mostrando convergência eficiente sem \textit{overfitting}
+.
+
+As perdas MSE e L1 voltaram a apresentar valores mínimos (~7\%), o que confirma que não convergem adequadamente para tarefas multiclasse.
+Podemos ver na Figura~\ref{fig:trainplots3}.
+\begin{figure}[H]
+\centering
+\caption{\textit{accuracy}
+ final no conjunto de teste para todas as combinações de modelo, função de perda e otimizador.}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/comparison_final_accuracy.png}
+\label{fig:trainplots3}
+\end{figure}
+
+\subsection{Discussão do Gráfico de Validação vs Teste}
+A Figura~\ref{fig:valtest} apresenta a comparação entre as \textit{accuracies}
+de validação e de teste para todas as combinações de modelo, função de perda e otimizador na experiência final (150 épocas, paciência de 20).
+Este gráfico permite avaliar o nível de generalização de cada configuração, ou seja, o quão bem o modelo consegue manter o desempenho quando exposto a dados nunca antes vistos.
+
+Observa-se que as combinações baseadas em CrossEntropy, tanto no MLP como na CNN, apresentam valores de \textit{accuracy}
+ de teste muito próximos das respetivas \textit{accuracy}
+s de validação.
+Isto indica boa capacidade de generalização e confirma que o mecanismo de early stopping foi eficaz em evitar overfitting.
+Entre elas, destaca-se a CNN com CrossEntropy e Adam, cuja \textit{accuracy}
+ de validação (93.87\%) e teste (93.34\%) são praticamente idênticas — um sinal claro de estabilidade e aprendizagem equilibrada.
+
+Em contraste, os modelos treinados com MSELoss e L1Loss apresentam \textit{accuracy}
+s residuais (≈7\%) tanto na validação como no teste, evidenciando que não aprenderam padrões relevantes do conjunto de dados.
+
+\begin{figure}[H]
+\centering
+\caption{Comparação entre \textit{accuracy}
+ de validação e teste para todas as combinações de modelo, função de perda e otimizador na experiência final.}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/comparison_val_vs_test.png}
+\label{fig:valtest}
+\end{figure}
+
+\subsection{Análise do Gráfico e Matriz de Confusão (Melhor e Pior Modelos)}
+\vspace{-1em}
+Para uma análise mais aprofundada do comportamento dos modelos, foram gerados gráficos de desempenho e matrizes de confusão para as duas configurações extremas da experiência final:
+begin{itemize}
+    \item Melhor modelo: CNN com função de perda CrossEntropy e otimizador Adam, com \textit{accuracy}
+ de teste de 93.34\%.
+    \item Pior modelo: CNN com função de perda L1Loss e otimizador Adam, com \textit{accuracy}
+ de teste de apenas 7.13\%
+\end{itemize}
+A Figura~\ref{fig:bestconfusion} mostra a matriz de confusão correspondente ao modelo com melhor desempenho.
+
+\begin{figure}[H]
+\centering
+\caption{Matriz de confusão do modelo CNN com CrossEntropy e Adam (melhor desempenho).}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/CNN_CrossEntropy_Adam_confusion.png}
+\label{fig:bestconfusion}
+\end{figure}
+
+A Figura~\ref{fig:bestacc} mostra o gráfico de \textit{accuracy}
+ e perda correspondente ao modelo com melhor desempenho.
+
+\begin{figure}[H]
+\centering
+\caption{gráfico de \textit{accuracy}
+ do modelo CNN com CrossEntropy e Adam (melhor desempenho).}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/CNN_CrossEntropy_Adam_training.png}
+\label{fig:bestacc}
+\end{figure}
+O gráfico de treino/validação mostra curvas suaves e convergentes, com a perda de treino a diminuir rapidamente e a \textit{accuracy}
+ de validação a estabilizar por volta da 15ª época — ponto em que o early stopping atuou.
+Isto confirma que o modelo aprendeu de forma controlada e generalizável.
+
+A Figura~\ref{fig:worstconfusion} apresenta a matriz de confusão do modelo com pior desempenho (CNN + L1Loss + Adam).
+\begin{figure}[H]
+\centering
+\caption{Matriz de confusão do modelo CNN com L1Loss e Adam (pior desempenho).}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/CNN_L1Loss_Adam_confusion.png}
+\label{fig:worstconfusion}
+\end{figure}
+
+A Figura~\ref{fig:worstacc} apresenta o gráfico de \textit{accuracy}
+ e perda do modelo com pior desempenho (CNN + L1Loss + Adam).
+\begin{figure}[H]
+\centering
+\caption{Gráfico de \textit{accuracy}
+ e perda modelo CNN com L1Loss e Adam (pior desempenho).}
+\includegraphics[width=0.9\textwidth]{results_20251103_114604/CNN_L1Loss_Adam_training.png}
+\label{fig:worstacc}
+\end{figure}
+O gráfico de treino apresenta perda quase constante e a \textit{accuracy}
+ sem melhoria significativa ao longo das épocas.
+Isto indica gradientes ineficazes e ausência de aprendizagem significativa — confirmando que a função L1 não é apropriada para problemas de classificação multiclasse.
+
+% ============================================================
+\section{Conclusão}
+Este estudo demonstrou a aplicabilidade de redes neuronais profundas para a classificação de células sanguíneas.  
+A CNN, combinada com o otimizador Adam e a função de perda CrossEntropy, apresentou o melhor equilíbrio entre desempenho, eficiência e diversidade de previsões.
+\subsection{Discussão Qualitativa}
+\begin{itemize}
+    \item A CNN com otimizador Adam e função CrossEntropy atingiu cerca de 93\% de \textit{accuracy}
+ no teste.
+    \item A CrossEntropy Loss demonstrou ser a única função de perda adequada, fornecendo gradientes estáveis e resultados consistentes.
+    \item A CNN superou o MLP em todas as métricas de qualidade, eficácia e diversidade, devido à sua capacidade de aprender características espaciais das imagens.
+    \item O otimizador Adam apresentou convergência mais rápida e desempenho mais alto que o SGD, especialmente em configurações curtas e médias.
+    \item O uso de early stopping evitou \textit{overfitting}
+, evidenciado pela proximidade entre as \textit{accuracy}
+s de validação e teste.
+    \item O compromisso ideal entre qualidade e eficiência foi obtido com 150 épocas e paciência de 20, alcançando desempenho máximo com custo computacional reduzido.
+\end{itemize}
+
+Os modelos apresentaram desempenhos distintos conforme a combinação de função de perda e otimizador.  
+De forma geral, as redes convolucionais (CNN) obtiveram melhores resultados que os MLP, especialmente quando treinadas com o otimizador Adam e a função de perda CrossEntropy.
+
+Foram conduzidas pelo menos três experiências distintas, variando o número máximo de épocas e o critério de paragem antecipada (early stopping).
+O objetivo foi analisar o impacto da duração do treino sobre a qualidade, eficácia, eficiência e diversidade dos modelos, comparando as combinações de arquitetura (MLP e CNN), função de perda (CrossEntropy, MSE, L1) e otimizador (Adam, SGD).
+% ============================================================
+
+\bibliographystyle{splncs04}
+\begin{thebibliography}{8}
+\bibitem{medmnist}
+Yang, J., Shi, R., Wei, D. et al. MedMNIST v2: A large-scale lightweight benchmark for 2D and 3D biomedical image classification. \textit{Scientific Data}, 9(1):1–13 (2022).
+\end{thebibliography}
+
+\end{document}

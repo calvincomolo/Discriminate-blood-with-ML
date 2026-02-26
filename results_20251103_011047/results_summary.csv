@@ -1,0 +1,13 @@
+Model,Loss,Optimizer,Best Val Acc,Best Epoch,Final Test Acc
+MLP,CrossEntropy,SGD,0.7407,4,0.7398
+MLP,CrossEntropy,Adam,0.8096,7,0.7977
+MLP,MSELoss,SGD,0.3259,5,0.3274
+MLP,MSELoss,Adam,0.6764,9,0.6577
+MLP,L1Loss,SGD,0.6746,0,0.6004
+MLP,L1Loss,Adam,0.6519,2,0.6495
+CNN,CrossEntropy,SGD,0.8347,9,0.8191
+CNN,CrossEntropy,Adam,0.9065,9,0.9024
+CNN,MSELoss,SGD,0.2547,9,0.2575
+CNN,MSELoss,Adam,0.7652,9,0.7662
+CNN,L1Loss,SGD,0.1764,1,0.1692
+CNN,L1Loss,Adam,0.1822,0,0.1692
